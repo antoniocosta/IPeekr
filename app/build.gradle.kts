@@ -15,10 +15,36 @@ android {
         versionName = "0.1.0"
     }
 
+    // IPeekr's own release key lives outside the repo: ~/.config/signing/ipeekr/release.jks, with storePassword,
+    // keyAlias and keyPassword in signing.properties next to it. It signs debug and release alike, so either
+    // installs over the other. Without that folder (a clean clone elsewhere) Gradle's debug key signs both.
+    val signingDir = File(System.getProperty("user.home"), ".config/signing/ipeekr")
+    val releaseKey = File(signingDir, "release.jks").takeIf { it.isFile }
+    if (releaseKey != null) {
+        val props: Map<String, String> = File(signingDir, "signing.properties").takeIf { it.isFile }
+            ?.readLines().orEmpty().mapNotNull { line ->
+                line.split("=", limit = 2).takeIf { it.size == 2 && !line.startsWith("#") }?.let { it[0].trim() to it[1].trim() }
+            }.toMap()
+        val missing = listOf("storePassword", "keyAlias", "keyPassword").filter { props[it].isNullOrEmpty() }
+        if (missing.isNotEmpty()) throw GradleException("$releaseKey found but $signingDir/signing.properties lacks $missing")
+        signingConfigs.create("ipeekr") {
+            storeFile = releaseKey
+            storePassword = props.getValue("storePassword")
+            keyAlias = props.getValue("keyAlias")
+            keyPassword = props.getValue("keyPassword")
+            enableV1Signing = true
+            enableV2Signing = true
+            enableV3Signing = true
+        }
+    }
+    val appSigning = signingConfigs.findByName("ipeekr") ?: signingConfigs.getByName("debug")
+
     buildTypes {
+        debug {
+            signingConfig = appSigning
+        }
         release {
-            // Personal sideloading: signed with the local debug key, so it installs over debug builds
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = appSigning
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")

@@ -69,6 +69,10 @@ scripts/dev.sh phone      # release build (R8, ~3 MB) installed on the USB phone
 scripts/dev.sh widget     # emulator home screen, to add the widget
 ```
 
+## Signing
+
+Builds and releases are signed with IPeekr's own key (CN=Antonio Costa), certificate SHA-256 `3B:5A:BA:BC:8B:92:42:90:C3:54:91:F9:00:B8:FF:A3:21:E6:72:29:15:1D:18:1E:7E:CC:11:5D:08:1B:7A:42`. The key stays outside the repo, in `~/.config/signing/ipeekr/`. Without it, Gradle's debug key signs, so a clean clone still builds.
+
 ## Icon
 
 The icon source is `art/ipeekr.svg` (512px pixel art). `scripts/gen-icon.py` regenerates the launcher drawables and the README's round logo (`art/ipeekr-round.svg`) from it. `scripts/phones.py docs/phones.png a.png b.png c.png` makes the README's phone picture from three full-screen screenshots.
